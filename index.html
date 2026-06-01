@@ -1,0 +1,1783 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>104 Days Prototype</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #08090f;
+      --panel: rgba(255, 255, 255, 0.08);
+      --panel-strong: rgba(255, 255, 255, 0.14);
+      --text: #f7f7fb;
+      --muted: rgba(247, 247, 251, 0.68);
+      --line: rgba(255, 255, 255, 0.14);
+      --lime: #c8ff45;
+      --aqua: #32e6d3;
+      --pink: #ff4f9a;
+      --orange: #ff9c3f;
+      --violet: #8667ff;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.48);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 14% 8%, rgba(131, 153, 88, 0.3), transparent 30%),
+        radial-gradient(circle at 86% 0%, rgba(217, 169, 165, 0.24), transparent 32%),
+        linear-gradient(145deg, #08090f 0%, #111322 46%, #07080d 100%);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .app-shell {
+      width: min(100%, 480px);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 18px 16px 92px;
+      position: relative;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-title {
+      font-size: 1.5rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .brand-subtitle {
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 650;
+    }
+
+    .score-pill {
+      min-width: 112px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 10px 13px;
+      background: rgba(255, 255, 255, 0.1);
+      text-align: right;
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.22);
+      transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+    }
+
+    .score-rank {
+      display: block;
+      margin-top: 3px;
+      color: #ffe0ff;
+      font-size: 0.68rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .score-pill.level-up {
+      border-color: rgba(180, 108, 255, 0.72);
+      background: linear-gradient(135deg, rgba(180, 108, 255, 0.3), rgba(54, 194, 255, 0.22));
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.22), 0 0 30px rgba(180, 108, 255, 0.32);
+    }
+
+    .score-label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .score-value {
+      display: block;
+      color: var(--lime);
+      font-size: 1.1rem;
+      font-weight: 950;
+      line-height: 1.1;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .home-actions {
+      display: grid;
+      margin-top: 14px;
+    }
+
+    .splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 28% 18%, rgba(255, 209, 102, 0.28), transparent 28%),
+        radial-gradient(circle at 72% 28%, rgba(255, 90, 61, 0.34), transparent 32%),
+        linear-gradient(145deg, #17090b 0%, #301018 44%, #08090f 100%);
+      overflow: hidden;
+      transition: opacity 420ms ease, visibility 420ms ease;
+    }
+
+    .splash-screen.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-logo {
+      width: min(72vw, 260px);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      position: relative;
+      animation: logoFloat 1500ms cubic-bezier(0.2, 0.9, 0.2, 1) both;
+    }
+
+    .splash-logo::before {
+      content: "";
+      position: absolute;
+      inset: 8%;
+      border-radius: 42% 58% 54% 46% / 44% 36% 64% 56%;
+      background:
+        radial-gradient(circle at 28% 24%, rgba(255, 226, 144, 0.72), transparent 18%),
+        linear-gradient(145deg, #ff4338 0%, #ff7a35 46%, #ffd166 100%);
+      box-shadow:
+        inset 0 -18px 34px rgba(139, 26, 18, 0.26),
+        0 28px 90px rgba(255, 90, 61, 0.38);
+      animation: smoothieBlob 2600ms ease-in-out infinite alternate;
+    }
+
+    .splash-logo::after {
+      content: "";
+      position: absolute;
+      inset: 3%;
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      border-radius: 44% 56% 50% 50% / 48% 40% 60% 52%;
+      transform: rotate(-8deg);
+    }
+
+    .splash-number {
+      position: relative;
+      z-index: 1;
+      color: #fff7e6;
+      font-size: clamp(4.4rem, 22vw, 7rem);
+      font-weight: 1000;
+      line-height: 0.82;
+      text-shadow: 0 8px 24px rgba(68, 14, 10, 0.34);
+    }
+
+    .splash-copy {
+      margin-top: 18px;
+      color: rgba(255, 247, 230, 0.78);
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 850;
+      letter-spacing: 0;
+      animation: splashCopy 900ms ease 360ms both;
+    }
+
+    .splash-meter {
+      width: min(54vw, 190px);
+      height: 7px;
+      margin: 18px auto 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      animation: splashCopy 900ms ease 460ms both;
+    }
+
+    .splash-meter::before {
+      content: "";
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #ffd166, #ff7a35, #ff4338);
+      transform-origin: left;
+      animation: loadBar 1500ms cubic-bezier(0.2, 0.9, 0.2, 1) both;
+    }
+
+    .hero-card {
+      --card-deep: #0a3323;
+      --card-mid: #839958;
+      --card-soft: #f7f4d5;
+      --card-ink: #f7f7fb;
+      --heat: #d9ff8a;
+      --heat-strength: 28%;
+      min-height: 520px;
+      border: 1px solid color-mix(in srgb, var(--heat) 48%, rgba(255, 255, 255, 0.18));
+      border-radius: 26px;
+      padding: 18px;
+      background:
+        linear-gradient(165deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.06)),
+        radial-gradient(circle at 22% 16%, color-mix(in srgb, var(--heat) var(--heat-strength), transparent), transparent 35%),
+        radial-gradient(circle at 82% 12%, color-mix(in srgb, var(--card-soft) 22%, transparent), transparent 34%),
+        rgba(255, 255, 255, 0.08);
+      box-shadow: var(--shadow), 0 0 42px color-mix(in srgb, var(--heat) 20%, transparent);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero-card::before {
+      content: "";
+      position: absolute;
+      inset: 18px 12px auto;
+      height: 92%;
+      border-radius: 28px;
+      background: linear-gradient(150deg, var(--card-deep), color-mix(in srgb, var(--heat) 48%, var(--card-mid)));
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.34);
+      transform: translate(18px, 14px) rotate(4deg);
+      opacity: 0.62;
+      pointer-events: none;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      inset: auto -42px -80px -42px;
+      height: 180px;
+      background: linear-gradient(90deg, var(--card-deep), var(--heat), var(--card-soft));
+      filter: blur(28px);
+      opacity: 0.44;
+      pointer-events: none;
+    }
+
+    .hero-card.category-outdoor {
+      --card-deep: #0b5f48;
+      --card-mid: #4fbd75;
+      --card-soft: #d9ff8a;
+    }
+
+    .hero-card.category-food {
+      --card-deep: #d65a1f;
+      --card-mid: #ffb23f;
+      --card-soft: #fff2a6;
+    }
+
+    .hero-card.category-creative {
+      --card-deep: #a83a7a;
+      --card-mid: #ff7eb6;
+      --card-soft: #ffd1df;
+    }
+
+    .hero-card.category-chaos,
+    .hero-card.category-active {
+      --card-deep: #d63447;
+      --card-mid: #ff7a35;
+      --card-soft: #ffd166;
+    }
+
+    .hero-card.category-drive,
+    .hero-card.category-game {
+      --card-deep: #1261a6;
+      --card-mid: #36c2ff;
+      --card-soft: #c9f5ff;
+    }
+
+    .hero-card.category-social {
+      --card-deep: #6d4cc2;
+      --card-mid: #b46cff;
+      --card-soft: #ffe0ff;
+    }
+
+    .hero-card.category-legend,
+    .hero-card.category-mystery {
+      --card-deep: #0f8b8d;
+      --card-mid: #f9c80e;
+      --card-soft: #fff6b8;
+    }
+
+    .hero-card.heat-mild {
+      --heat: #d9ff8a;
+      --heat-strength: 22%;
+    }
+
+    .hero-card.heat-medium {
+      --heat: #ffd166;
+      --heat-strength: 30%;
+    }
+
+    .hero-card.heat-hot {
+      --heat: #ff9f1c;
+      --heat-strength: 42%;
+    }
+
+    .hero-card.heat-spicy {
+      --heat: #ff5a3d;
+      --heat-strength: 54%;
+    }
+
+    .hero-card.heat-reaper {
+      --heat: #ff4a44;
+      --heat-strength: 68%;
+    }
+
+    .quest-card {
+      min-height: 484px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 24px;
+      padding: 18px;
+      background:
+        linear-gradient(150deg, color-mix(in srgb, var(--card-deep) 82%, #ffffff 0%), color-mix(in srgb, var(--heat) var(--heat-strength), var(--card-mid))),
+        rgba(0, 0, 0, 0.16);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      z-index: 1;
+      transform-origin: center;
+    }
+
+    .quest-card.revealing {
+      animation: revealPop 520ms cubic-bezier(0.2, 0.9, 0.2, 1);
+    }
+
+    .quest-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 850;
+      text-transform: uppercase;
+    }
+
+    .mystery-chip {
+      border: 1px solid color-mix(in srgb, var(--heat, var(--card-soft)) 78%, transparent);
+      border-radius: 999px;
+      color: var(--heat, var(--card-soft));
+      padding: 7px 10px;
+      background: color-mix(in srgb, var(--heat) 16%, rgba(0, 0, 0, 0.36));
+      box-shadow: 0 0 18px color-mix(in srgb, var(--heat) 22%, transparent);
+    }
+
+    .quest-title {
+      margin: 26px 0 18px;
+      max-width: 100%;
+      font-size: clamp(2.25rem, 10vw, 3.65rem);
+      line-height: 0.98;
+      font-weight: 980;
+      letter-spacing: 0;
+      overflow-wrap: break-word;
+      text-wrap: balance;
+    }
+
+    .quest-title.long {
+      font-size: clamp(1.95rem, 8.4vw, 3rem);
+      line-height: 1.02;
+    }
+
+    .quest-title.epic {
+      font-size: clamp(1.65rem, 7vw, 2.45rem);
+      line-height: 1.06;
+    }
+
+    .quest-meta {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .meta-tile {
+      min-height: 80px;
+      border: 1px solid color-mix(in srgb, var(--heat) 20%, var(--line));
+      border-radius: 18px;
+      padding: 12px 10px;
+      background: color-mix(in srgb, var(--heat) 8%, rgba(0, 0, 0, 0.24));
+    }
+
+    .meta-label {
+      color: var(--muted);
+      font-size: 0.68rem;
+      font-weight: 850;
+      text-transform: uppercase;
+    }
+
+    .meta-value {
+      display: block;
+      margin-top: 6px;
+      font-size: 1rem;
+      font-weight: 950;
+    }
+
+    .quest-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .btn {
+      min-height: 54px;
+      border: 0;
+      border-radius: 18px;
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 900;
+      background: var(--panel-strong);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.24);
+      transition: transform 160ms ease, opacity 160ms ease, background 160ms ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.44;
+      box-shadow: none;
+    }
+
+    .btn-primary {
+      color: #07080d;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--heat, #d9ff8a) 88%, #ffffff), var(--heat, #36c2ff));
+    }
+
+    .btn-danger {
+      background: color-mix(in srgb, var(--card-deep) 34%, rgba(255, 255, 255, 0.12));
+    }
+
+    .proof-strip {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .proof-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 56px;
+      border: 1px dashed rgba(255, 255, 255, 0.34);
+      border-radius: 18px;
+      color: var(--text);
+      background: rgba(0, 0, 0, 0.22);
+      cursor: pointer;
+      font-weight: 900;
+      text-align: center;
+      padding: 0 14px;
+    }
+
+    .proof-preview {
+      display: none;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      object-fit: cover;
+      background: rgba(0, 0, 0, 0.25);
+    }
+
+    .proof-preview.active {
+      display: block;
+    }
+
+    .section-title {
+      margin: 10px 0 14px;
+      font-size: 1.8rem;
+      font-weight: 950;
+    }
+
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .memory-card,
+    .stat-card {
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.26);
+    }
+
+    .memory-card {
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      padding: 0;
+      transition: transform 160ms ease, border-color 160ms ease;
+    }
+
+    .memory-card:hover {
+      border-color: rgba(217, 255, 138, 0.42);
+      transform: translateY(-2px);
+    }
+
+    .memory-card img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      display: block;
+      background: rgba(0, 0, 0, 0.28);
+    }
+
+    .memory-body {
+      padding: 12px;
+    }
+
+    .memory-title {
+      min-height: 38px;
+      font-size: 0.9rem;
+      line-height: 1.15;
+      font-weight: 900;
+    }
+
+    .memory-date {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 750;
+    }
+
+    .memory-viewer {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(5, 6, 10, 0.78);
+      backdrop-filter: blur(18px);
+    }
+
+    .memory-viewer.active {
+      display: flex;
+    }
+
+    .viewer-card {
+      width: min(100%, 520px);
+      max-height: calc(100vh - 36px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 26px;
+      background: rgba(18, 19, 28, 0.96);
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.52);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .viewer-card img {
+      width: 100%;
+      max-height: 68vh;
+      object-fit: contain;
+      display: block;
+      background: #05060a;
+    }
+
+    .viewer-body {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: start;
+      padding: 16px;
+    }
+
+    .viewer-title {
+      font-size: 1.1rem;
+      line-height: 1.15;
+      font-weight: 950;
+    }
+
+    .viewer-meta {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 750;
+    }
+
+    .viewer-close {
+      min-width: 46px;
+      min-height: 46px;
+      border: 0;
+      border-radius: 16px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+      font-size: 1.2rem;
+      font-weight: 950;
+    }
+
+    .viewer-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 48px;
+      height: 64px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      color: var(--text);
+      background: rgba(5, 6, 10, 0.48);
+      cursor: pointer;
+      font-size: 1.7rem;
+      font-weight: 950;
+      backdrop-filter: blur(12px);
+    }
+
+    .viewer-nav:disabled {
+      opacity: 0.25;
+      cursor: not-allowed;
+    }
+
+    .viewer-prev {
+      left: 12px;
+    }
+
+    .viewer-next {
+      right: 12px;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(5, 6, 10, 0.76);
+      backdrop-filter: blur(18px);
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(100%, 460px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 26px;
+      padding: 18px;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(255, 122, 53, 0.22), transparent 36%),
+        rgba(18, 19, 28, 0.97);
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.52);
+    }
+
+    .modal-title {
+      margin: 0 0 6px;
+      font-size: 1.45rem;
+      font-weight: 950;
+    }
+
+    .modal-copy {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.35;
+      font-weight: 700;
+    }
+
+    .request-form {
+      display: grid;
+      gap: 12px;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 850;
+      text-transform: uppercase;
+    }
+
+    .field input,
+    .field textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 13px 14px;
+      color: var(--text);
+      background: rgba(0, 0, 0, 0.26);
+      outline: none;
+      resize: vertical;
+      text-transform: none;
+      font-weight: 800;
+    }
+
+    .field textarea {
+      min-height: 94px;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .request-status {
+      min-height: 18px;
+      color: #d9ff8a;
+      font-size: 0.82rem;
+      font-weight: 850;
+    }
+
+    .request-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .request-item {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 13px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .request-title {
+      font-weight: 900;
+    }
+
+    .request-meta {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 750;
+    }
+
+    .empty-state {
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 28px 20px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.07);
+      text-align: center;
+      font-weight: 750;
+    }
+
+    .stats-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .stat-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px;
+    }
+
+    .settings-card {
+      display: grid;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .settings-copy {
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.35;
+      font-weight: 700;
+    }
+
+    .time-control {
+      min-height: 52px;
+      width: 168px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 0 12px;
+      color: var(--text);
+      background: rgba(0, 0, 0, 0.26);
+      font-weight: 900;
+    }
+
+    .settings-card .stat-name {
+      display: grid;
+      gap: 4px;
+    }
+
+    .dev-reset-btn {
+      color: #061019;
+      background: linear-gradient(135deg, #d9ff8a, #36c2ff);
+    }
+
+    .stat-name {
+      color: var(--muted);
+      font-weight: 850;
+    }
+
+    .stat-number {
+      font-size: 1.65rem;
+      font-weight: 980;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .rank-number {
+      font-size: 1.22rem;
+    }
+
+    .tabbar {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      z-index: 20;
+      width: min(calc(100% - 28px), 448px);
+      transform: translateX(-50%);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: rgba(9, 10, 16, 0.82);
+      backdrop-filter: blur(22px);
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.38);
+    }
+
+    .tab {
+      min-height: 48px;
+      border: 0;
+      border-radius: 18px;
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      font-weight: 920;
+    }
+
+    .tab.active {
+      color: #08090f;
+      background: var(--text);
+    }
+
+    @keyframes revealPop {
+      0% {
+        opacity: 0;
+        transform: translateY(18px) scale(0.94) rotate(-2deg);
+      }
+      55% {
+        opacity: 1;
+        transform: translateY(-4px) scale(1.02) rotate(1deg);
+      }
+      100% {
+        transform: translateY(0) scale(1) rotate(0);
+      }
+    }
+
+    @keyframes logoFloat {
+      0% {
+        opacity: 0;
+        transform: translateY(18px) scale(0.82) rotate(-8deg);
+      }
+      62% {
+        opacity: 1;
+        transform: translateY(-5px) scale(1.05) rotate(2deg);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1) rotate(0);
+      }
+    }
+
+    @keyframes smoothieBlob {
+      from {
+        border-radius: 42% 58% 54% 46% / 44% 36% 64% 56%;
+        transform: rotate(-3deg) scale(1);
+      }
+      to {
+        border-radius: 58% 42% 46% 54% / 52% 60% 40% 48%;
+        transform: rotate(4deg) scale(1.03);
+      }
+    }
+
+    @keyframes splashCopy {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes loadBar {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    @media (max-width: 380px) {
+      .app-shell {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      .quest-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .quest-title {
+        font-size: 2.75rem;
+      }
+    }
+
+    @media (max-width: 430px) {
+      .app-shell {
+        width: 100%;
+        padding: 14px 12px 88px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        gap: 10px;
+      }
+
+      .brand-title {
+        font-size: 1.32rem;
+      }
+
+      .brand-subtitle {
+        font-size: 0.76rem;
+      }
+
+      .score-pill {
+        min-width: 104px;
+        padding: 9px 11px;
+      }
+
+      .hero-card {
+        min-height: auto;
+        padding: 10px;
+        border-radius: 24px;
+      }
+
+      .quest-card {
+        min-height: calc(100vh - 210px);
+        padding: 16px;
+        border-radius: 22px;
+      }
+
+      .quest-title {
+        margin-top: 22px;
+        font-size: clamp(2.05rem, 11vw, 3.1rem);
+      }
+
+      .quest-title.long {
+        font-size: clamp(1.75rem, 9vw, 2.45rem);
+      }
+
+      .quest-title.epic {
+        font-size: clamp(1.48rem, 7.4vw, 2.05rem);
+      }
+
+      .quest-meta {
+        gap: 8px;
+      }
+
+      .meta-tile {
+        min-height: 70px;
+        padding: 10px 8px;
+      }
+
+      .meta-value {
+        font-size: 0.9rem;
+      }
+
+      .proof-label,
+      .btn {
+        min-height: 50px;
+      }
+
+      .tabbar {
+        bottom: 10px;
+        width: calc(100% - 20px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="splash-screen" id="splashScreen" aria-label="104 loading screen">
+    <div>
+      <div class="splash-logo">
+        <div class="splash-number">104</div>
+      </div>
+      <div class="splash-copy">finding a way to spend it</div>
+      <div class="splash-meter" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-title">104 Days</div>
+        <div class="brand-subtitle">finding a way to spend it</div>
+      </div>
+      <div class="score-pill" id="scorePill">
+        <span class="score-label">Total XP</span>
+        <span class="score-value" id="totalXp">0</span>
+        <span class="score-rank" id="homeRank">Apprentice</span>
+      </div>
+    </header>
+
+    <section class="screen active" id="questScreen">
+      <div class="hero-card category-mystery" id="heroCard">
+        <article class="quest-card" id="questCard">
+          <div>
+            <div class="quest-kicker">
+              <span>Today&apos;s Side Quest</span>
+              <span class="mystery-chip" id="questCategory">Mystery</span>
+            </div>
+            <h1 class="quest-title" id="questTitle">Tap skip to draw a quest</h1>
+            <div class="quest-meta">
+              <div class="meta-tile">
+                <span class="meta-label">Budget</span>
+                <span class="meta-value" id="questMoney">$0</span>
+              </div>
+              <div class="meta-tile">
+                <span class="meta-label">Crew</span>
+                <span class="meta-value" id="questFriends">2+</span>
+              </div>
+              <div class="meta-tile">
+                <span class="meta-label">Reward</span>
+                <span class="meta-value" id="questPoints">0 XP</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="proof-strip">
+              <img class="proof-preview" id="proofPreview" alt="Uploaded proof preview">
+              <label class="proof-label" for="proofInput" id="proofLabel">Upload proof to claim</label>
+              <input id="proofInput" type="file" accept="image/*" hidden>
+            </div>
+            <div class="quest-actions">
+              <button class="btn" id="backBtn" type="button">Back</button>
+              <button class="btn btn-primary" id="claimBtn" type="button" disabled>Claim</button>
+              <button class="btn btn-danger" id="skipBtn" type="button">Skip</button>
+            </div>
+          </div>
+        </article>
+      </div>
+      <div class="home-actions">
+        <button class="btn dev-reset-btn" id="openRequestBtn" type="button">Request a Quest</button>
+      </div>
+    </section>
+
+    <section class="screen" id="memoriesScreen">
+      <h2 class="section-title">Proof Roll</h2>
+      <div id="memoryGrid" class="memory-grid"></div>
+    </section>
+
+    <section class="screen" id="statsScreen">
+      <h2 class="section-title">Stats</h2>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-name">Total XP</span>
+          <span class="stat-number" id="totalXpStat">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-name">Quests claimed</span>
+          <span class="stat-number" id="claimedStat">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-name">Arcane rank</span>
+          <span class="stat-number rank-number" id="levelStat">Apprentice</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-name">XP to next spell</span>
+          <span class="stat-number" id="nextLevelStat">10000</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-name">Skips left today</span>
+          <span class="stat-number" id="skipsStat">10</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-name">Next quest drops</span>
+          <span class="stat-number" id="nextDropStat">Tomorrow</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-name">Proof photos</span>
+          <span class="stat-number" id="photosStat">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-name">Quest requests</span>
+          <span class="stat-number" id="requestCountStat">0</span>
+        </div>
+        <div id="requestList" class="request-list"></div>
+        <div class="stat-card settings-card">
+          <label class="stat-name" for="resetTimeInput">
+            Daily reveal time
+            <span class="settings-copy">This is when a fresh quest appears and skips refill.</span>
+          </label>
+          <input class="time-control" id="resetTimeInput" type="time" value="09:00">
+        </div>
+        <button class="btn dev-reset-btn" id="devResetSkipsBtn" type="button">Reset Skips</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="memory-viewer" id="memoryViewer" aria-hidden="true">
+    <div class="viewer-card" role="dialog" aria-modal="true" aria-label="Proof photo viewer">
+      <button class="viewer-nav viewer-prev" id="viewerPrev" type="button" aria-label="Previous memory">&lt;</button>
+      <button class="viewer-nav viewer-next" id="viewerNext" type="button" aria-label="Next memory">&gt;</button>
+      <img id="viewerImage" alt="Selected proof">
+      <div class="viewer-body">
+        <div>
+          <div class="viewer-title" id="viewerTitle"></div>
+          <div class="viewer-meta" id="viewerMeta"></div>
+        </div>
+        <button class="viewer-close" id="viewerClose" type="button" aria-label="Close memory">X</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="requestModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Request a quest">
+      <h2 class="modal-title">Request a Quest</h2>
+      <p class="modal-copy">Drop a quest idea for 104 Days. Keep it short enough that the day can turn into its own thing.</p>
+      <form class="request-form" id="requestForm">
+        <label class="field">
+          Quest idea
+          <input id="requestTitle" name="requestTitle" maxlength="70" placeholder="Bake cookies with friends" required>
+        </label>
+        <label class="field">
+          Extra notes
+          <textarea id="requestNotes" name="requestNotes" maxlength="180" placeholder="Optional: cost, group size, or why it would be fun"></textarea>
+        </label>
+        <label class="field">
+          Your name
+          <input id="requestName" name="requestName" maxlength="32" placeholder="Optional">
+        </label>
+        <div class="request-status" id="requestStatus"></div>
+        <div class="modal-actions">
+          <button class="btn" id="closeRequestBtn" type="button">Close</button>
+          <button class="btn btn-primary" type="submit">Send Idea</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <nav class="tabbar" aria-label="App tabs">
+    <button class="tab active" type="button" data-tab="quest">Quest</button>
+    <button class="tab" type="button" data-tab="memories">Memories</button>
+    <button class="tab" type="button" data-tab="stats">Stats</button>
+  </nav>
+
+  <script>
+    const quests = [
+      { title: "Go to the mall with a mission", money: "10-30", friends: "3-7", points: 230, category: "Social", vibe: "funny" },
+      { title: "Thrift for the worst T-shirts", money: "10-25", friends: "3-7", points: 240, category: "Creative", vibe: "funny" },
+      { title: "Find a new food spot", money: "10-35", friends: "2-6", points: 240, category: "Food", vibe: "social" },
+      { title: "Go-karting", money: "30-70", friends: "3-8", points: 520, category: "Game", vibe: "competition" },
+      { title: "Mountain lake day trip", money: "10-40", friends: "3-8", points: 420, category: "Drive", vibe: "adventure" },
+      { title: "Tube down a river", money: "20-55", friends: "4-8", points: 470, category: "Outdoor", vibe: "summer" },
+      { title: "Race cardboard down a hill", money: "5-25", friends: "4-8", points: 360, category: "Chaos", vibe: "funny" },
+      { title: "Take photos somewhere random", money: "0-15", friends: "2-7", points: 230, category: "Creative", vibe: "social" },
+      { title: "Watch sunset somewhere new", money: "0-25", friends: "2-7", points: 220, category: "Outdoor", vibe: "chill" },
+      { title: "Play mini golf", money: "15-35", friends: "3-8", points: 300, category: "Game", vibe: "competition" },
+      { title: "Make a dumb video", money: "0-20", friends: "3-7", points: 300, category: "Creative", vibe: "cinematic" },
+      { title: "Go to a drive-in or outdoor movie", money: "15-45", friends: "2-6", points: 310, category: "Drive", vibe: "chill" },
+      { title: "Late-night diner run", money: "10-30", friends: "3-6", points: 240, category: "Food", vibe: "social" },
+      { title: "Try an escape room", money: "25-45", friends: "4-6", points: 390, category: "Game", vibe: "puzzle" },
+      { title: "Do a photo scavenger hunt", money: "0-10", friends: "3-8", points: 260, category: "Creative", vibe: "social" },
+      { title: "Beach or lake games", money: "0-25", friends: "5-10", points: 380, category: "Active", vibe: "competition" },
+      { title: "Tiny road trip", money: "20-60", friends: "3-7", points: 500, category: "Drive", vibe: "adventure" },
+      { title: "Arcade night", money: "15-45", friends: "3-8", points: 340, category: "Game", vibe: "competition" },
+      { title: "Cook something outside", money: "10-35", friends: "3-8", points: 330, category: "Food", vibe: "social" },
+      { title: "Build a backyard water setup", money: "20-50", friends: "4-8", points: 460, category: "Chaos", vibe: "summer" },
+      { title: "Sunrise breakfast mission", money: "5-25", friends: "2-6", points: 330, category: "Outdoor", vibe: "adventure" },
+      { title: "Open mic or karaoke night", money: "0-25", friends: "3-7", points: 360, category: "Social", vibe: "bold" },
+      { title: "Retro game tournament", money: "0-20", friends: "4-8", points: 300, category: "Game", vibe: "chill" },
+      { title: "Mystery ingredient cook-off", money: "15-40", friends: "4-8", points: 410, category: "Food", vibe: "competition" },
+      { title: "Lake day", money: "20-90", friends: "4-10", points: 600, category: "Legend", vibe: "summer" },
+      { title: "Pizza at an overlook", money: "15-40", friends: "3-7", points: 380, category: "Drive", vibe: "social" },
+      { title: "Dress code dinner", money: "20-50", friends: "4-10", points: 430, category: "Social", vibe: "funny" },
+      { title: "Water park day", money: "35-75", friends: "4-8", points: 560, category: "Active", vibe: "summer" },
+      { title: "Bowling night", money: "15-35", friends: "3-8", points: 280, category: "Game", vibe: "competition" },
+      { title: "Try a food truck", money: "10-30", friends: "2-8", points: 230, category: "Food", vibe: "social" },
+      { title: "Go somewhere with live music", money: "0-35", friends: "3-8", points: 320, category: "Social", vibe: "summer" },
+      { title: "Make custom shirts", money: "10-30", friends: "3-8", points: 310, category: "Creative", vibe: "funny" },
+      { title: "Find the best gas-station snack combo", money: "5-20", friends: "2-6", points: 190, category: "Food", vibe: "funny" },
+      { title: "Try a new sport for one afternoon", money: "0-30", friends: "3-8", points: 340, category: "Active", vibe: "competition" },
+      { title: "Go paddleboarding or kayaking", money: "20-60", friends: "3-7", points: 500, category: "Outdoor", vibe: "adventure" },
+      { title: "Have a garage hangout night", money: "0-20", friends: "4-10", points: 260, category: "Social", vibe: "chill" },
+      { title: "Make a summer ranking list", money: "0-15", friends: "3-8", points: 220, category: "Social", vibe: "funny" },
+      { title: "Do a random town day", money: "15-55", friends: "3-7", points: 460, category: "Drive", vibe: "adventure" },
+      { title: "Try laser tag or paintball", money: "25-60", friends: "4-10", points: 520, category: "Game", vibe: "competition" },
+      { title: "Host a backyard tournament", money: "5-30", friends: "5-10", points: 400, category: "Active", vibe: "competition" },
+      { title: "Make a one-day pop-up restaurant", money: "15-45", friends: "4-10", points: 480, category: "Food", vibe: "social" },
+      { title: "Go swimming somewhere different", money: "0-35", friends: "3-8", points: 330, category: "Outdoor", vibe: "summer" },
+      { title: "Plan a themed hangout", money: "5-35", friends: "4-10", points: 370, category: "Social", vibe: "funny" },
+      { title: "Make a short summer trailer", money: "0-20", friends: "3-8", points: 360, category: "Creative", vibe: "cinematic" },
+      { title: "Try the most chaotic dessert", money: "10-30", friends: "2-6", points: 250, category: "Food", vibe: "funny" },
+      { title: "Go to an amusement place", money: "25-80", friends: "3-8", points: 560, category: "Legend", vibe: "summer" },
+      { title: "Compliment three strangers", money: "0-10", friends: "2-5", points: 260, category: "Social", vibe: "kindness" },
+      { title: "Buy a small treat for someone", money: "5-20", friends: "2-6", points: 280, category: "Food", vibe: "kindness" },
+      { title: "Talk to someone new", money: "0-15", friends: "2-5", points: 300, category: "Social", vibe: "bold" },
+      { title: "Leave a nice note somewhere", money: "0-10", friends: "2-6", points: 230, category: "Creative", vibe: "kindness" }
+    ];
+
+    const storageKey = "sidequ_modern_proto";
+    const defaultResetTime = "09:00";
+    let state = {
+      points: 0,
+      conquered: 0,
+      skips: 10,
+      resetTime: defaultResetTime,
+      questDayKey: "",
+      seenDayKey: "",
+      seenToday: [],
+      history: [],
+      questRequests: [],
+      currentIndex: -1,
+      available: quests.map((_, index) => index),
+      proofImage: null
+    };
+
+    const els = {
+      heroCard: document.getElementById("heroCard"),
+      totalXp: document.getElementById("totalXp"),
+      scorePill: document.getElementById("scorePill"),
+      homeRank: document.getElementById("homeRank"),
+      questCard: document.getElementById("questCard"),
+      questTitle: document.getElementById("questTitle"),
+      questCategory: document.getElementById("questCategory"),
+      questMoney: document.getElementById("questMoney"),
+      questFriends: document.getElementById("questFriends"),
+      questPoints: document.getElementById("questPoints"),
+      backBtn: document.getElementById("backBtn"),
+      claimBtn: document.getElementById("claimBtn"),
+      skipBtn: document.getElementById("skipBtn"),
+      proofInput: document.getElementById("proofInput"),
+      proofLabel: document.getElementById("proofLabel"),
+      proofPreview: document.getElementById("proofPreview"),
+      memoryGrid: document.getElementById("memoryGrid"),
+      memoryViewer: document.getElementById("memoryViewer"),
+      viewerImage: document.getElementById("viewerImage"),
+      viewerTitle: document.getElementById("viewerTitle"),
+      viewerMeta: document.getElementById("viewerMeta"),
+      viewerClose: document.getElementById("viewerClose"),
+      viewerPrev: document.getElementById("viewerPrev"),
+      viewerNext: document.getElementById("viewerNext"),
+      totalXpStat: document.getElementById("totalXpStat"),
+      claimedStat: document.getElementById("claimedStat"),
+      levelStat: document.getElementById("levelStat"),
+      nextLevelStat: document.getElementById("nextLevelStat"),
+      skipsStat: document.getElementById("skipsStat"),
+      nextDropStat: document.getElementById("nextDropStat"),
+      resetTimeInput: document.getElementById("resetTimeInput"),
+      devResetSkipsBtn: document.getElementById("devResetSkipsBtn"),
+      photosStat: document.getElementById("photosStat"),
+      requestCountStat: document.getElementById("requestCountStat"),
+      requestList: document.getElementById("requestList"),
+      openRequestBtn: document.getElementById("openRequestBtn"),
+      requestModal: document.getElementById("requestModal"),
+      requestForm: document.getElementById("requestForm"),
+      requestTitle: document.getElementById("requestTitle"),
+      requestNotes: document.getElementById("requestNotes"),
+      requestName: document.getElementById("requestName"),
+      requestStatus: document.getElementById("requestStatus"),
+      closeRequestBtn: document.getElementById("closeRequestBtn"),
+      splashScreen: document.getElementById("splashScreen")
+    };
+
+    const heatLevels = [
+      { name: "Mild", className: "heat-mild" },
+      { name: "Medium", className: "heat-medium" },
+      { name: "Hot", className: "heat-hot" },
+      { name: "Spicy", className: "heat-spicy" },
+      { name: "Reaper", className: "heat-reaper" }
+    ];
+
+    let memoryItems = [];
+    let currentMemoryIndex = 0;
+
+    const xpPerLevel = 10000;
+    const arcaneRanks = [
+      "Apprentice",
+      "Spellrunner",
+      "Charmcaster",
+      "Moonlighter",
+      "Stormcaller",
+      "Rift Mage",
+      "Starweaver",
+      "Arcane Legend"
+    ];
+
+    function arcaneLevel(points) {
+      const level = Math.floor(points / xpPerLevel) + 1;
+      const rank = arcaneRanks[Math.min(level - 1, arcaneRanks.length - 1)];
+      const nextAt = level * xpPerLevel;
+      return { level, rank, xpToNext: nextAt - points };
+    }
+
+    function rankIcon(level) {
+      if (level >= 8) return "✦";
+      if (level >= 6) return "◆";
+      if (level >= 4) return "◇";
+      if (level >= 2) return "✧";
+      return "◇";
+    }
+
+    function categoryClass(category) {
+      return `category-${String(category || "Mystery").toLowerCase()}`;
+    }
+
+    function maxRangeValue(value) {
+      const numbers = String(value).match(/\d+/g) || ["0"];
+      return Math.max(...numbers.map(Number));
+    }
+
+    function heatForQuest(quest) {
+      const maxMoney = maxRangeValue(quest.money);
+      const maxFriends = maxRangeValue(quest.friends);
+      const score = maxMoney + (maxFriends * 8);
+      if (score >= 160) return heatLevels[4];
+      if (score >= 115) return heatLevels[3];
+      if (score >= 80) return heatLevels[2];
+      if (score >= 55) return heatLevels[1];
+      return heatLevels[0];
+    }
+
+    function questDayKey(date = new Date(), resetTime = state.resetTime || defaultResetTime) {
+      const [hours, minutes] = resetTime.split(":").map(Number);
+      const reset = new Date(date);
+      reset.setHours(hours || 0, minutes || 0, 0, 0);
+      const questDate = new Date(date);
+      if (date < reset) {
+        questDate.setDate(questDate.getDate() - 1);
+      }
+      return questDate.toISOString().slice(0, 10);
+    }
+
+    function nextDropText() {
+      const [hours, minutes] = (state.resetTime || defaultResetTime).split(":").map(Number);
+      const next = new Date();
+      next.setHours(hours || 0, minutes || 0, 0, 0);
+      if (new Date() >= next) {
+        next.setDate(next.getDate() + 1);
+      }
+      return next.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    }
+
+    function loadState() {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        state = { ...state, ...JSON.parse(saved) };
+      }
+      if (!Array.isArray(state.questRequests)) {
+        state.questRequests = [];
+      }
+      state.history = state.history.map((quest) => {
+        if (
+          quest.title === "Plan the ultimate finale day" ||
+          quest.title === "Finale day: lake, food, sunset, movie" ||
+          quest.title === "Rent a pontoon and make a lake playlist"
+        ) {
+          return {
+            ...quest,
+            title: "Lake day",
+            money: "20-90",
+            friends: "4-10",
+            points: 600,
+            category: "Legend",
+            vibe: "summer"
+          };
+        }
+        return quest;
+      });
+      if (!state.resetTime) {
+        state.resetTime = defaultResetTime;
+      }
+      if (!state.available || state.available.length === 0) {
+        state.available = quests.map((_, index) => index);
+      }
+      const activeDay = questDayKey();
+      if (!Array.isArray(state.seenToday) || state.seenDayKey !== activeDay) {
+        state.seenToday = [];
+        state.seenDayKey = activeDay;
+        state.available = quests.map((_, index) => index);
+      }
+      if (state.questDayKey !== activeDay) {
+        state.skips = 10;
+        state.questDayKey = activeDay;
+        if (state.history.length > 0) {
+          drawQuest(false);
+          return;
+        }
+      }
+      if (state.history.length === 0) {
+        drawQuest(false);
+      }
+      saveState();
+    }
+
+    function saveState() {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+    }
+
+    function currentQuest() {
+      return state.history[state.currentIndex];
+    }
+
+    function drawQuest(animate = true) {
+      const seen = new Set(state.seenToday || []);
+      let pool = state.available.filter((index) => !seen.has(index));
+      if (pool.length === 0) {
+        pool = quests.map((_, index) => index).filter((index) => !seen.has(index));
+      }
+      if (pool.length === 0) {
+        els.proofLabel.textContent = "No more fresh quests today. Try again after the daily reveal.";
+        els.skipBtn.disabled = true;
+        return false;
+      }
+      const randomPosition = Math.floor(Math.random() * pool.length);
+      const questIndex = pool[randomPosition];
+      state.available = state.available.filter((index) => index !== questIndex);
+      state.seenToday = Array.from(new Set([...(state.seenToday || []), questIndex]));
+      state.seenDayKey = questDayKey();
+      state.history.push({ ...quests[questIndex], sourceIndex: questIndex, completed: false, completedDate: null, proofImage: null });
+      state.currentIndex = state.history.length - 1;
+      state.proofImage = null;
+      state.questDayKey = questDayKey();
+      saveState();
+      render(animate);
+      return true;
+    }
+
+    function render(animate = false) {
+      const q = currentQuest();
+      const qCategory = q.category || "Mystery";
+      const heat = heatForQuest(q);
+      els.heroCard.className = `hero-card ${categoryClass(qCategory)} ${heat.className}`;
+      els.totalXp.textContent = state.points;
+      els.questTitle.textContent = q.title;
+      els.questTitle.classList.toggle("long", q.title.length > 30);
+      els.questTitle.classList.toggle("epic", q.title.length > 42);
+      els.questCategory.textContent = q.completed ? "Completed" : `${qCategory} - ${heat.name}`;
+      els.questMoney.textContent = `$${q.money}`;
+      els.questFriends.textContent = q.friends;
+      els.questPoints.textContent = `${q.points} XP`;
+      els.backBtn.disabled = state.currentIndex <= 0;
+      els.skipBtn.disabled = !q.completed && state.skips <= 0;
+      els.skipBtn.textContent = q.completed ? "Next" : `Skip (${state.skips})`;
+      els.claimBtn.disabled = q.completed || !state.proofImage;
+      els.claimBtn.textContent = q.completed ? "Claimed" : "Claim";
+      const noFreshQuests = (state.seenToday || []).length >= quests.length && !q.completed;
+      if (noFreshQuests) {
+        els.skipBtn.disabled = true;
+        els.skipBtn.textContent = "Tomorrow";
+      }
+
+      if (q.completed) {
+        els.proofLabel.textContent = "Quest already claimed";
+      } else if (state.proofImage) {
+        els.proofLabel.textContent = "Proof loaded. Claim it.";
+      } else {
+        els.proofLabel.textContent = "Upload proof to claim";
+      }
+
+      const previewSrc = state.proofImage || q.proofImage;
+      els.proofPreview.src = previewSrc || "";
+      els.proofPreview.classList.toggle("active", Boolean(previewSrc));
+
+      if (animate) {
+        els.questCard.classList.remove("revealing");
+        requestAnimationFrame(() => els.questCard.classList.add("revealing"));
+      }
+
+      renderMemories();
+      renderStats();
+    }
+
+    function renderMemories() {
+      memoryItems = state.history.filter((quest) => quest.completed && quest.proofImage).reverse();
+      if (memoryItems.length === 0) {
+        els.memoryGrid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">Your proof roll is empty. Complete a quest and the photo lands here.</div>`;
+        return;
+      }
+      els.memoryGrid.innerHTML = memoryItems.map((quest, index) => `
+        <button class="memory-card" type="button" data-memory-index="${index}">
+          <img src="${quest.proofImage}" alt="Proof for ${quest.title}">
+          <div class="memory-body">
+            <div class="memory-title">${quest.title}</div>
+            <div class="memory-date">${quest.completedDate}</div>
+          </div>
+        </button>
+      `).join("");
+    }
+
+    function renderStats() {
+      const completed = state.history.filter((quest) => quest.completed);
+      const arcane = arcaneLevel(state.points);
+      els.scorePill.classList.toggle("level-up", arcane.level > 1);
+      els.totalXpStat.textContent = state.points;
+      els.claimedStat.textContent = state.conquered;
+      document.querySelector(".score-label").textContent = "Total XP";
+      els.totalXp.textContent = state.points;
+      els.homeRank.textContent = `${rankIcon(arcane.level)} ${arcane.rank} Lv ${arcane.level}`;
+      els.levelStat.textContent = `${rankIcon(arcane.level)} ${arcane.rank}`;
+      els.nextLevelStat.textContent = arcane.xpToNext;
+      els.skipsStat.textContent = state.skips;
+      els.nextDropStat.textContent = nextDropText();
+      els.resetTimeInput.value = state.resetTime || defaultResetTime;
+      els.photosStat.textContent = completed.filter((quest) => quest.proofImage).length;
+      renderRequests();
+    }
+
+    function renderRequests() {
+      const requests = state.questRequests || [];
+      els.requestCountStat.textContent = requests.length;
+      if (requests.length === 0) {
+        els.requestList.innerHTML = "";
+        return;
+      }
+      els.requestList.innerHTML = requests.slice().reverse().slice(0, 5).map((request) => `
+        <article class="request-item">
+          <div class="request-title">${request.title}</div>
+          <div class="request-meta">${request.name || "Anonymous"} - ${request.date}${request.notes ? ` - ${request.notes}` : ""}</div>
+        </article>
+      `).join("");
+    }
+
+    function openRequestModal() {
+      els.requestModal.classList.add("active");
+      els.requestModal.setAttribute("aria-hidden", "false");
+      els.requestStatus.textContent = "";
+      els.requestTitle.focus();
+    }
+
+    function closeRequestModal() {
+      els.requestModal.classList.remove("active");
+      els.requestModal.setAttribute("aria-hidden", "true");
+    }
+
+    function openMemory(index) {
+      const quest = memoryItems[index];
+      if (!quest) return;
+      currentMemoryIndex = index;
+      els.viewerImage.src = quest.proofImage;
+      els.viewerTitle.textContent = quest.title;
+      els.viewerMeta.textContent = `${quest.completedDate || "Unknown date"} - ${quest.points} XP`;
+      els.viewerPrev.disabled = memoryItems.length <= 1;
+      els.viewerNext.disabled = memoryItems.length <= 1;
+      els.memoryViewer.classList.add("active");
+      els.memoryViewer.setAttribute("aria-hidden", "false");
+    }
+
+    function moveMemory(direction) {
+      if (memoryItems.length <= 1) return;
+      const nextIndex = (currentMemoryIndex + direction + memoryItems.length) % memoryItems.length;
+      openMemory(nextIndex);
+    }
+
+    function closeMemory() {
+      els.memoryViewer.classList.remove("active");
+      els.memoryViewer.setAttribute("aria-hidden", "true");
+      els.viewerImage.src = "";
+    }
+
+    function compressImage(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const maxSize = 900;
+            let { width, height } = img;
+            if (width > height && width > maxSize) {
+              height *= maxSize / width;
+              width = maxSize;
+            } else if (height > maxSize) {
+              width *= maxSize / height;
+              height = maxSize;
+            }
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", 0.72));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    els.proofInput.addEventListener("change", async (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      state.proofImage = await compressImage(file);
+      saveState();
+      render();
+    });
+
+    els.resetTimeInput.addEventListener("change", () => {
+      state.resetTime = els.resetTimeInput.value || defaultResetTime;
+      state.questDayKey = questDayKey();
+      saveState();
+      render();
+    });
+
+    els.devResetSkipsBtn.addEventListener("click", () => {
+      state.skips = 10;
+      saveState();
+      render();
+    });
+
+    els.openRequestBtn.addEventListener("click", openRequestModal);
+    els.closeRequestBtn.addEventListener("click", closeRequestModal);
+
+    els.requestModal.addEventListener("click", (event) => {
+      if (event.target === els.requestModal) {
+        closeRequestModal();
+      }
+    });
+
+    els.requestForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const title = els.requestTitle.value.trim();
+      if (!title) return;
+      const request = {
+        title,
+        notes: els.requestNotes.value.trim(),
+        name: els.requestName.value.trim(),
+        date: new Date().toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+      };
+      state.questRequests.push(request);
+      saveState();
+      renderRequests();
+      els.requestForm.reset();
+      els.requestStatus.textContent = "Quest idea saved.";
+      window.setTimeout(closeRequestModal, 700);
+    });
+
+    els.memoryGrid.addEventListener("click", (event) => {
+      const card = event.target.closest("[data-memory-index]");
+      if (!card) return;
+      openMemory(Number(card.dataset.memoryIndex));
+    });
+
+    els.viewerClose.addEventListener("click", closeMemory);
+    els.viewerPrev.addEventListener("click", () => moveMemory(-1));
+    els.viewerNext.addEventListener("click", () => moveMemory(1));
+
+    els.memoryViewer.addEventListener("click", (event) => {
+      if (event.target === els.memoryViewer) {
+        closeMemory();
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && els.requestModal.classList.contains("active")) {
+        closeRequestModal();
+        return;
+      }
+      if (!els.memoryViewer.classList.contains("active")) return;
+      if (event.key === "Escape") {
+        closeMemory();
+      } else if (event.key === "ArrowLeft") {
+        moveMemory(-1);
+      } else if (event.key === "ArrowRight") {
+        moveMemory(1);
+      }
+    });
+
+    els.claimBtn.addEventListener("click", () => {
+      const q = currentQuest();
+      if (q.completed || !state.proofImage) return;
+      q.completed = true;
+      q.completedDate = new Date().toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+      q.proofImage = state.proofImage;
+      state.proofImage = null;
+      state.points += q.points;
+      state.conquered += 1;
+      saveState();
+      render();
+      switchTab("memories");
+    });
+
+    els.skipBtn.addEventListener("click", () => {
+      const q = currentQuest();
+      state.proofImage = null;
+      if (!q.completed) {
+        if (state.skips <= 0) return;
+        state.skips -= 1;
+      }
+      if (state.currentIndex < state.history.length - 1) {
+        state.currentIndex += 1;
+        saveState();
+        render(true);
+      } else {
+        const drewQuest = drawQuest(true);
+        if (!drewQuest && !q.completed) {
+          state.skips += 1;
+          saveState();
+          render();
+        }
+      }
+    });
+
+    els.backBtn.addEventListener("click", () => {
+      if (state.currentIndex <= 0) return;
+      state.currentIndex -= 1;
+      state.proofImage = null;
+      saveState();
+      render(true);
+    });
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab").forEach((tab) => {
+        tab.classList.toggle("active", tab.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".screen").forEach((screen) => screen.classList.remove("active"));
+      document.getElementById(`${tabName}Screen`).classList.add("active");
+    }
+
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => switchTab(tab.dataset.tab));
+    });
+
+    loadState();
+    render();
+    window.setTimeout(() => {
+      els.splashScreen.classList.add("hide");
+    }, 1650);
+  </script>
+</body>
+</html>
